@@ -61,4 +61,3 @@ default = "1.88.0"
 # doc-tests reach it, and main.rs stays a thin entry point.
 [conditional.'kind == "library"']
 ignore = ["src/main.rs"]
-
