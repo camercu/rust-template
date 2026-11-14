@@ -9,7 +9,8 @@ for new Rust projects with the following batteries included:
   doc / ci / pre-commit / pre-push / check-tool-versions
 - **Pre-commit hooks** for fast checks (fmt-check + typos + cargo check) and
   slow checks (clippy + test + doc)
-- **Conventional Commits enforcement** via `commitlint` (commit-msg hook + CI job)
+- **Conventional Commits enforcement** via [`cocogitto`](https://docs.cocogitto.io/)
+  (commit-msg hook, pre-push check, CI job)
 - **Dependency audit** via `cargo-deny` (advisories, licenses, bans, sources),
   gated on every push and re-run nightly so a newly published advisory surfaces
   on its own schedule
@@ -17,22 +18,21 @@ for new Rust projects with the following batteries included:
 - **TOML formatting** via `taplo`
 - **GitHub Actions CI** with a canonical-gate job (pinned tools),
   stable-advisory job (latest stable), mutants-diff job (mutation-tests the
-  diff), commitlint job, and a nightly supply-chain audit job
+  diff), commit-check job, and a nightly supply-chain audit job
 - **Automated releases** (opt-in: set repository variable `RELEASE_ENABLED=true`
-  after tagging a `v0.1.0` baseline, or the first release is 1.0.0) via
-  [`semantic-release`](https://semantic-release.gitbook.io/) +
-  [`semantic-release-cargo`](https://www.npmjs.com/package/semantic-release-cargo):
-  once enabled, every successful CI run on `main` triggers a release pass that
-  bumps `Cargo.toml` + `Cargo.lock`, appends a `CHANGELOG.md` entry, pushes the
-  `chore(release): <version>` commit directly to `main`, tags `v<version>`, and
-  cuts a GitHub Release with the generated notes. The job is gated on a GitHub
-  `environment: release` (one-time setup under *Settings → Environments*) so
-  secrets and required reviewers live in one place. Crates.io publish is wired
-  but disabled by default — flipping `"publish": false → true` in the
-  `semantic-release-cargo` plugin block of `.releaserc.json` turns it on once
-  `CRATES_API_KEY` is set in the environment. Bump rules are configurable in
-  `.releaserc.json`'s `releaseRules` (default: `feat`/breaking → minor,
-  `fix`/`perf`/`revert` → patch, `fix(ci)`/`chore`/etc. → skipped).
+  after tagging a `v0.1.0` baseline) via
+  [`cocogitto`](https://docs.cocogitto.io/): once enabled, every successful CI
+  run on `main` triggers a release pass that bumps `Cargo.toml` +
+  `Cargo.lock`, prepends a `CHANGELOG.md` entry, pushes the
+  `chore(version): v<version>` commit directly to `main`, tags `v<version>`,
+  and cuts a GitHub Release with the changelog entry as notes. The job is
+  gated on a GitHub `environment: release` (one-time setup under *Settings →
+  Environments*) so secrets and required reviewers live in one place.
+  Crates.io publish is wired but off by default: set repository variable
+  `PUBLISH_CRATE=true` once `CRATES_API_KEY` is set in the environment. Bump
+  rules (`feat` → minor, `fix`/`perf`/`revert` → patch, any breaking change
+  before 1.0 → minor, everything else → no release) live in `cog.toml` and
+  the `release` recipe, and `just test-release` checks them.
 - **Workspace lints**: `forbid(unsafe_code)`, `warn(missing_docs)`, clippy
   `all` + `pedantic`
 
@@ -66,7 +66,7 @@ After generation:
 ```sh
 cd <project-name>
 nix-shell           # or: direnv allow
-just setup          # installs hooks + npm devDeps
+just setup          # installs hooks
 just ci             # runs the full check chain
 ```
 
@@ -87,7 +87,6 @@ rust-template/
 ├── README.md                # this file — template-repo docs (ignored at gen)
 ├── _README.md               # generated-project README (Liquid templated)
 ├── Cargo.toml               # tokenized
-├── package.json             # tokenized (commitlint devDeps)
 ├── _rust-toolchain.toml     # renamed to rust-toolchain.toml at gen time
 ├── .tool-versions           # mirrors shell.nix; consumed by drift check
 ├── shell.nix                # pinned nixpkgs dev shell
@@ -95,16 +94,17 @@ rust-template/
 ├── .gitignore
 ├── justfile
 ├── .pre-commit-config.yaml
-├── commitlint.config.js
+├── cog.toml                 # cocogitto: commit types, bumps, changelog
 ├── deny.toml
 ├── .typos.toml
-├── .prettierrc.yaml
 ├── scripts/setup-dev.sh
+├── scripts/test-release.sh      # `just test-release`: bump rules in a scratch repo
+├── scripts/publish-release.sh   # GitHub Release from the cocogitto changelog
+├── scripts/publish-crate.sh     # crates.io publish (opt-in: PUBLISH_CRATE)
 ├── .github/workflows/ci.yml
 ├── .github/workflows/audit.yml    # nightly `just lint-deny` (advisory clock)
 ├── .github/workflows/release.yml
-├── .releaserc.json             # semantic-release config (cargo publish disabled)
-├── .taplo.toml                 # taplo exclusions (node_modules, target)
+├── .taplo.toml                 # taplo exclusions (target)
 └── src/
     ├── lib.rs               # always; holds the logic
     └── main.rs              # kind == "binary" only; thin entry point

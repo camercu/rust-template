@@ -1,7 +1,5 @@
 # Taplo config. Reference: https://taplo.tamasfe.dev/configuration/file.html
 #
-# `just fmt-taplo` / `just lint-taplo` pass taplo the file list from git,
-# so they never see ignored paths. `exclude` covers taplo runs that glob
-# the filesystem themselves (editor integration, bare `taplo format`):
-# `node_modules/` holds third-party `pyproject.toml` files after `npm ci`.
-exclude = ["node_modules/**", "target/**"]
+# The justfile passes taplo the files git tracks. This exclude covers a
+# bare `taplo format` run from the repo root.
+exclude = ["target/**"]

@@ -11,3 +11,4 @@ markdownlint-cli2 0.21.0
 actionlint 1.7.12
 cargo-llvm-cov 0.8.7
 nodejs 22.22.2
+cocogitto 6.5.0

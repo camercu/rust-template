@@ -56,9 +56,6 @@ nix-shell --run '
     echo "{{project-name}}: setup-dev — verifying pinned tools…"
     just check-tool-versions
 
-    echo "{{project-name}}: setup-dev — installing Node devDependencies for commitlint…"
-    npm ci --no-audit --no-fund
-
     # cargo-generate built without its `git` feature (nixpkgs 0.25)
     # skips `git init`, and pre-commit needs a repository.
     if ! git rev-parse --is-inside-work-tree >/dev/null 2>&1; then

@@ -2,11 +2,8 @@
 /target/
 **/target/
 
-# Cargo.lock is tracked by default. The release workflow's
-# `semantic-release-cargo` plugin updates it during version bumps and
-# the `@semantic-release/git` plugin commits it back. For library
-# crates that prefer not to track Cargo.lock, add `/Cargo.lock` below
-# and drop it from the `assets` list in `.releaserc.json`.
+# Cargo.lock is tracked by default. `just release` updates it during
+# version bumps and commits it with Cargo.toml and CHANGELOG.md.
 
 # Coverage artifacts (cargo-llvm-cov)
 *.profraw
@@ -29,9 +26,6 @@
 # OS
 .DS_Store
 Thumbs.db
-
-# Node (commitlint, semantic-release)
-/node_modules/
 
 # Claude Code local config
 /.claude/

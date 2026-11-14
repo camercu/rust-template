@@ -15,7 +15,6 @@ ignore = [
 # interpolation syntax and similar template sigils used by other tools.
 include = [
   "Cargo.toml",
-  "package.json",
   "_README.md",
   "CONTRIBUTING.md",
   "_rust-toolchain.toml",

@@ -51,7 +51,7 @@ for kind in "${kinds[@]}"; do
   # override GIT_DIR: inside a hook, that fetched the project's own origin
   # and reset HEAD to it, dropping unpushed commits (seen pushing a
   # submodule). The project here has one commit its origin lacks. Fixture
-  # commits skip hooks: `just setup` installed commitlint.
+  # commits skip hooks: `just setup` installed cog verify.
   if (
     set -e
     cd "$scratch/$name"

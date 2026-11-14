@@ -5,8 +5,8 @@
 #
 # Merges with GITHUB_TOKEN, so the merge commit triggers no further
 # workflows (no CI rerun on main, no release). Dependabot commits are
-# `chore`/`ci` (.github/dependabot.yml), which semantic-release would
-# skip anyway. A project that switches a prefix to a releasing type such
+# `chore`/`ci` (.github/dependabot.yml), which bump no version in
+# cog.toml anyway. A project that switches a prefix to a releasing type such
 # as `fix(deps)` must also dispatch CI on main after the merge (add
 # `workflow_dispatch` to ci.yml, `actions: write` here, then
 # `gh workflow run ci.yml --ref main`), or those bumps wait for the next

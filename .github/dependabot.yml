@@ -1,11 +1,10 @@
 # Dependabot keeps every dependency surface (cargo, GitHub Actions,
-# npm devDependencies, pre-commit hooks) at supported versions
-# without manual cargo update / npm update / pre-commit autoupdate
-# chores. Monthly schedule trades freshness for less review load.
+# pre-commit hooks) at supported versions without manual cargo update /
+# pre-commit autoupdate chores. Monthly schedule trades freshness for
+# less review load.
 #
-# Conventional Commit type set to `chore(deps)` so semantic-release's
-# commit-analyzer skips them (the `chore` type has no release rule in
-# .releaserc.json, so Dependabot updates do not trigger releases).
+# Commit types `chore(deps)` and `ci(deps)` bump no version in cog.toml,
+# so Dependabot updates do not trigger releases.
 version: 2
 
 updates:
@@ -29,17 +28,6 @@ updates:
       include: scope
     groups:
       actions-deps:
-        patterns: ["*"]
-
-  - package-ecosystem: npm
-    directory: /
-    schedule:
-      interval: monthly
-    commit-message:
-      prefix: chore
-      include: scope
-    groups:
-      npm-deps:
         patterns: ["*"]
 
   - package-ecosystem: pre-commit

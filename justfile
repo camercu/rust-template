@@ -155,8 +155,7 @@ package-test:
     cargo test
 
 # Remove run artifacts: build tree and cargo-mutants output. Deliberately
-# keeps node_modules (environment, restored by npm ci) and any committed
-# test corpora (e.g. proptest-regressions).
+# keeps any committed test corpora (e.g. proptest-regressions).
 clean:
     cargo clean
     rm -rf mutants.out mutants.out.old
@@ -229,6 +228,7 @@ check-tool-versions:
                 ;;
             actionlint)    actual=$(actionlint --version | head -1) ;;
             cargo-llvm-cov) actual=$(cargo llvm-cov --version | awk '{print $2}') ;;
+            cocogitto)     actual=$(cog --version | awk '{print $2}') ;;
             nodejs)        actual=$(node --version | sed 's/^v//') ;;
             *)
                 # Loud failure: a new entry in `.tool-versions` without
@@ -278,12 +278,27 @@ pre-commit: fmt-check lint-typos lint-taplo lint-markdown
 # Slower checks run on every git push via pre-commit. Mirrors `just
 # ci` so anything red in CI was already red locally; the gap that
 # previously skipped lint-taplo allowed taplo drift to land on main.
-pre-push:
+pre-push: check-commits
     RUSTFLAGS="{{warnings}}" RUSTDOCFLAGS="{{warnings}}" just lint test package-test doc build
+
+# Check the commits not yet on the upstream branch against Conventional
+# Commits. The commit-msg hook misses some: `git revert` and `git
+# cherry-pick` skip it, and jj fires no git hooks at all. jj leaves HEAD
+# detached, with no upstream, so fall back to origin/main; with neither,
+# check the whole history.
+check-commits:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    if upstream=$(git rev-parse -q --verify '@{upstream}' 2>/dev/null) \
+        || upstream=$(git rev-parse -q --verify refs/remotes/origin/main); then
+        cog check "${upstream}..HEAD"
+    else
+        cog check
+    fi
 
 # ── CI ──────────────────────────────────────────────────────
 
-ci: fmt-check lint test package-test build check-msrv doc ci-coverage
+ci: lint test package-test test-release build check-msrv doc ci-coverage
 
 # Agent-facing CI: same steps as `ci`, but routes the compile-heavy recipes
 # (clippy/nextest/test/build) through rtk for token-compressed output. Prefer
@@ -302,14 +317,56 @@ ci-stable: lint-clippy-stable test-stable
 
 # ── Release ─────────────────────────────────────────────────
 
-# Invoked by .github/workflows/release.yml after a successful CI run on
-# main. semantic-release reads .releaserc.json; the
-# `semantic-release-cargo` plugin is configured with
-# `{ publish: false, alwaysVerifyToken: false }`, so its `prepare` hook
-# still runs (version bump in Cargo.toml + Cargo.lock) but the
-# crates.io push is skipped. The workflow already exports
-# CARGO_REGISTRY_TOKEN, so enabling crates.io publishes is a one-line
-# edit: flip `publish` to `true` in .releaserc.json.
+# Bump the version from the commits since the last tag, commit it with the
+# changelog, and tag it. Pushes and publishes nothing:
+# .github/workflows/release.yml runs this after a successful CI run on main,
+# then pushes and publishes. cocogitto reads cog.toml and calls `set-version`
+# before its bump commit. When no commit since the last tag needs a release,
+# this leaves HEAD alone and exits 0.
+#
+# Two cases where `cog bump --auto` alone is wrong, both pinned by
+# `just test-release`:
+# - Before 1.0.0 it bumps a breaking change by the commit's type, so `fix!`
+#   gives a patch release and `refactor!` gives none. A breaking change must
+#   bump the minor version.
+# - With no tag it starts from 0.0.0 and would lower the Cargo.toml version.
+#   The last tag must therefore match Cargo.toml before any bump.
 release:
-    npm ci
-    npx semantic-release
+    #!/usr/bin/env bash
+    set -euo pipefail
+    cargo_version=$(sed -nE 's/^version = "(.*)"/\1/p' Cargo.toml | head -1)
+    last_tag=$(git describe --tags --abbrev=0 --match 'v[0-9]*' 2>/dev/null || true)
+    if [ "$last_tag" != "v${cargo_version}" ]; then
+        echo "release: last tag '${last_tag:-none}' does not match Cargo.toml version ${cargo_version}" >&2
+        echo "  hint: tag the commit that set this version as v${cargo_version}" >&2
+        exit 1
+    fi
+    # Read the log into variables first. `git log | grep -q` under pipefail
+    # fails when grep exits on an early match and git dies of SIGPIPE, which
+    # reads as "no breaking change" on a long history.
+    subjects=$(git log --format=%s "${last_tag}..HEAD")
+    bodies=$(git log --format=%b "${last_tag}..HEAD")
+    breaking=0
+    if grep -qE '^[a-z]+(\([^)]*\))?!:' <<<"$subjects"; then
+        breaking=1
+    elif grep -qE '^BREAKING[ -]CHANGE:' <<<"$bodies"; then
+        breaking=1
+    fi
+    if [ "${cargo_version%%.*}" = "0" ] && [ "$breaking" -eq 1 ]; then
+        cog bump --minor
+    else
+        cog bump --auto
+    fi
+
+# Run `just release` against commit sequences in a throwaway repository
+# and assert the resulting tag.
+test-release:
+    ./scripts/test-release.sh
+
+# Set the crate version. The [package] table holds the only line that starts
+# with `version =`; dependency versions sit inline. `just test-release`
+# checks that the bump rewrites exactly that line.
+set-version version:
+    sed -i.bak -E 's/^version = ".*"/version = "{{version}}"/' Cargo.toml
+    rm Cargo.toml.bak
+    cargo update --workspace

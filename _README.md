@@ -9,7 +9,7 @@ dev shell via [`shell.nix`](./shell.nix) + [`.tool-versions`](./.tool-versions).
 
 ```sh
 nix-shell           # or: direnv allow
-just setup          # installs git hooks + npm devDeps
+just setup          # installs git hooks
 just ci             # the full check chain CI runs
 ```
 
@@ -18,52 +18,44 @@ just ci             # the full check chain CI runs
 ## Releases
 
 `.github/workflows/release.yml` runs after every successful CI run on
-`main` and hands off to
-[`semantic-release`](https://semantic-release.gitbook.io/) with the
-[`semantic-release-cargo`](https://www.npmjs.com/package/semantic-release-cargo)
-plugin. From your Conventional Commits the workflow:
+`main` once the repository variable `RELEASE_ENABLED` is `true`. It
+runs `just release`, which uses [cocogitto](https://docs.cocogitto.io/)
+to read your Conventional Commits and:
 
-- computes the next version from commit history,
+- computes the next version from the commits since the last `v*` tag,
 - writes the bump into `Cargo.toml` + `Cargo.lock`,
-- appends a `CHANGELOG.md` entry,
-- pushes a `chore(release): <version>` commit straight to `main`,
-- tags that commit `v<version>` and cuts a GitHub Release with the
-  generated notes.
+- prepends a `CHANGELOG.md` entry,
+- commits as `chore(version): v<version>` and tags `v<version>`.
 
-Bump rules live in [`.releaserc.json`](./.releaserc.json). Defaults:
-`feat` and breaking changes bump minor; `fix` / `perf` / `revert` bump
-patch; `fix(ci)` and `chore` / `refactor` / `docs` / `style` / `test`
-/ `build` / `ci` commits are skipped (no release for those). Edit
-`releaseRules` to tighten or relax.
+The workflow then pushes the commit and tag straight to `main` and cuts a
+GitHub Release with the changelog entry as notes.
 
-Cargo publish to crates.io is wired but **disabled by default** —
-`.releaserc.json` configures the `semantic-release-cargo` plugin with
-`{ publish: false }`. The workflow already exports
-`CARGO_REGISTRY_TOKEN` from the `release` GitHub environment, so once
-the prerequisites below are in place, enabling publishing is a
-one-line edit:
+`feat` bumps minor; `fix` / `perf` / `revert` bump patch. Before 1.0.0,
+any breaking change bumps minor. `docs` / `style` / `chore` / `refactor`
+/ `test` / `build` / `ci` release nothing, so use `ci:` rather than
+`fix(ci):` for a CI fix. [`cog.toml`](./cog.toml) and the `release`
+recipe hold these rules; `just test-release` checks them.
 
-- **Enable**: change `"publish": false` to `"publish": true` in the
-  `semantic-release-cargo` block of `.releaserc.json`.
+Publishing to crates.io is **off by default**. Set the repository
+variable `PUBLISH_CRATE` to `true` to turn it on.
 
 Prerequisites (one-time, on the repository):
 
-1. Create a GitHub environment named `release` under
+1. Tag `main` with the `Cargo.toml` version (`v0.1.0`) and push the tag.
+   `just release` refuses to run when the last tag and `Cargo.toml`
+   disagree.
+2. Create a GitHub environment named `release` under
    *Settings → Environments*. Add required reviewers or branch rules
    here if you want manual approval / branch protection on the
    release job.
-2. Add a `CRATES_API_KEY` environment secret with a crates.io API
+3. Add a `CRATES_API_KEY` environment secret with a crates.io API
    token scoped for publishing (<https://crates.io/me>) — only needed
-   when you flip `publish` on.
-3. Allow GitHub Actions to push to protected branches. The release
+   when you set `PUBLISH_CRATE`.
+4. Allow GitHub Actions to push to protected branches. The release
    job commits `Cargo.toml` / `Cargo.lock` / `CHANGELOG.md` directly
    to `main`, so any branch-protection rules must exempt the
    `github-actions[bot]` actor or be relaxed for this workflow's
    `GITHUB_TOKEN`.
-
-To dry-run locally: from a clean working tree, run
-`npm ci && npx semantic-release --dry-run` (you need a personal
-`GITHUB_TOKEN` exported for the GitHub plugin's checks to pass).
 
 ## License
 

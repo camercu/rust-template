@@ -23,8 +23,7 @@ script will refuse to run without `nix-shell` on `$PATH`.
 2. Triggers `rustup` to materialize the pinned channel on first run.
 3. Verifies every tool in `.tool-versions` matches the active
    environment (`just check-tool-versions`).
-4. Installs Node devDependencies for commitlint (`npm ci`).
-5. Installs git hooks via `pre-commit install`.
+4. Installs git hooks via `pre-commit install`.
 
 After setup, prefer running every dev command inside `nix-shell` so
 PATH resolves to the pinned tool versions; the hook layer wraps its
@@ -60,8 +59,8 @@ Three tiers, wired into the local clone by `just setup`:
 | Hook         | Stage        | What runs (recipe)                                                           |
 | ------------ | ------------ | ---------------------------------------------------------------------------- |
 | `pre-commit` | every commit | `just pre-commit`: fmt-check, typos, taplo, Markdown, `cargo check`          |
-| `pre-push`   | every push   | `just pre-push`: `just lint test package-test doc build` (mirrors `just ci`) |
-| `commit-msg` | every commit | `commitlint` against Conventional Commits                                    |
+| `pre-push`   | every push   | `just pre-push`: `just check-commits`, then `just lint test package-test doc build` |
+| `commit-msg` | every commit | `cog verify` against Conventional Commits                                          |
 
 Push hooks are intentionally heavy: they mirror CI exactly so a green
 local push implies a green canonical-gate.
@@ -89,10 +88,12 @@ If a hook fails because tool versions drifted (e.g., after a
 Conventional Commits, enforced by:
 
 - The `commit-msg` git hook (locally).
-- The `commitlint` CI job (on every push **and** every PR).
+- `just check-commits`, the first step of `just pre-push`. It catches the
+  commits the hook misses (`git revert`, `git cherry-pick`, jj).
+- The `Commit check` CI job (on every push **and** every PR).
 
 The release pipeline parses the commit log to drive version bumps
-and CHANGELOG.md sections (see `.releaserc.json`); deviating from
+and CHANGELOG.md sections (see `cog.toml`); deviating from
 the convention silently drops your commit from the next release.
 
 ## CI surface
@@ -102,10 +103,10 @@ the convention silently drops your commit from the next release.
 | Canonical gate         | `.tool-versions` | Blocks PR merge.                                          |
 | Latest stable advisory | latest stable    | Blocks PR merge — drives `.tool-versions` bumps.          |
 | Mutants (diff)         | `.tool-versions` | Blocks PR merge — changed code must kill its mutants.     |
-| Commitlint             | n/a              | Blocks PR merge / push.                                   |
+| Commit check           | `.tool-versions` | Blocks PR merge / push.                                   |
 | Supply chain           | `.tool-versions` | Nightly `just lint-deny`; notifies, blocks nothing.       |
 
-Dependabot opens weekly PRs against cargo, GitHub Actions, npm, and
+Dependabot opens monthly PRs against cargo, GitHub Actions, and
 pre-commit hook dependencies.
 
 Those weekly PRs only bump crates named in `Cargo.toml`. A vulnerable
@@ -119,32 +120,51 @@ that tells you when that has not happened.
 
 ## Release
 
-Releases are driven by
-[semantic-release](https://semantic-release.gitbook.io/) with the
-[semantic-release-cargo](https://www.npmjs.com/package/semantic-release-cargo)
-plugin in `.github/workflows/release.yml`:
+[cocogitto](https://docs.cocogitto.io/) drives releases from
+`.github/workflows/release.yml`:
 
-1. Every push to `main` runs CI; on success `release.yml` fires
-   (workflow_run trigger gated on `conclusion == 'success'`).
-2. `just release` runs `npx semantic-release`, which analyzes the
-   commit history since the last `v*` tag and either skips (no
-   release-worthy commits) or computes the next version.
-3. On a bump, the workflow updates `Cargo.toml` + `Cargo.lock`,
-   appends to `CHANGELOG.md`, pushes a `chore(release): <version>`
-   commit to `main`, tags `v<version>`, and cuts a GitHub Release.
+1. Every push to `main` runs CI. On success, `release.yml` fires
+   (workflow_run trigger gated on `conclusion == 'success'`) if the
+   repository variable `RELEASE_ENABLED` is `true`.
+2. The workflow checks out the commit that CI passed and runs
+   `just release`. The recipe reads the commits since the last `v*` tag.
+   When none needs a release, it changes nothing.
+3. Otherwise cocogitto runs `just set-version`, which writes the version into
+   `Cargo.toml` and `Cargo.lock`. It adds a `CHANGELOG.md` entry, commits
+   all three as `chore(version): v<version>`, and tags the commit.
+4. The workflow pushes the commit and tag to `main`, publishes the crate to
+   crates.io if the repository variable `PUBLISH_CRATE` is `true`, and
+   creates a GitHub Release from `cog changelog --at v<version>`.
 
-To preview a release locally from a clean working tree:
+`cog.toml` and the `release` recipe hold the bump rules, and
+`just test-release` checks them. `feat` bumps the minor version. `fix`,
+`perf`, and `revert` bump the patch version. Before 1.0.0, a breaking
+change of any type bumps the minor version. Other types release nothing,
+so use `ci:` rather than `fix(ci):` for a CI fix.
 
-```sh
-npm ci
-GITHUB_TOKEN=<personal-token> npx semantic-release --dry-run
-```
+Before you set `RELEASE_ENABLED` for the first time, tag `main` with the
+`Cargo.toml` version, `v0.1.0`, and push the tag. `just release` refuses
+to run when the last tag and `Cargo.toml` disagree. Without the tag,
+cocogitto would start from 0.0.0 and lower the version.
+
+To retry a release that failed after its tag was pushed, run the Release
+workflow by hand (Actions → Release → Run workflow) with that tag. Each
+publish step skips what already exists.
+
+The workflow never reaches 1.0, because a breaking change before 1.0.0
+bumps the minor version. Cut 1.0 by hand:
+
+1. Rewrite the cases in `scripts/test-release.sh` for a 1.x version. They
+   assume 0.x and fail `just ci` otherwise.
+1. On `main`, run `cog bump --version 1.0.0`.
+1. Push the commit and the `v1.0.0` tag.
+1. Run the Release workflow by hand with the tag `v1.0.0`.
 
 **GitHub setup requirement:** the `release` job uses the `release`
 environment. The first successful release requires this environment
 to exist in the repository's GitHub settings (Settings →
 Environments → New environment → "release"). Add a `CRATES_API_KEY`
-secret there once crates.io publish is enabled in `.releaserc.json`.
+secret there before you set `PUBLISH_CRATE`.
 Because the release job pushes commits + tags directly to `main`,
 any branch-protection rules must permit pushes from
 `github-actions[bot]` (or be relaxed for this workflow's
