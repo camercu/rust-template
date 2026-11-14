@@ -111,7 +111,8 @@ jobs:
           before=$(git rev-parse HEAD)
           just release
           if [ "$(git rev-parse HEAD)" != "$before" ]; then
-            echo "tag=$(cog get-version --tag)" >> "$GITHUB_OUTPUT"
+            tag=$(cog get-version --tag)
+            echo "tag=${tag}" >> "$GITHUB_OUTPUT"
           fi
 
       # The push is not forced, so it fails if main moved after the
@@ -148,6 +149,11 @@ jobs:
         with:
           fetch-depth: 0
           ref: ${{ inputs.tag || needs.release.outputs.tag }}
+
+      # A dispatch can name any tag. Publish only tags on main, so a
+      # release holds only commits that went through main's checks.
+      - name: Check the tag is on main
+        run: git merge-base --is-ancestor "$TAG" origin/main
 
       - name: Parse .tool-versions
         id: tools
