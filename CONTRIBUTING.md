@@ -109,7 +109,7 @@ the convention silently drops your commit from the next release.
 Dependabot opens monthly PRs against cargo, GitHub Actions, and
 pre-commit hook dependencies.
 
-Those weekly PRs only bump crates named in `Cargo.toml`. A vulnerable
+Those monthly PRs only bump crates named in `Cargo.toml`. A vulnerable
 transitive-only dependency is never among them, so it sits in
 `Cargo.lock` until `cargo deny check advisories` trips over it. Enable
 **Dependabot alerts** and **Dependabot security updates** (*Settings →
@@ -140,7 +140,9 @@ that tells you when that has not happened.
 `just test-release` checks them. `feat` bumps the minor version. `fix`,
 `perf`, and `revert` bump the patch version. Before 1.0.0, a breaking
 change of any type bumps the minor version. Other types release nothing,
-so use `ci:` rather than `fix(ci):` for a CI fix.
+so use `ci:` rather than `fix(ci):` for a CI fix. `git revert` writes a
+`Revert "…"` subject, which fails the commit check: reword it as
+`revert: …`.
 
 Before you set `RELEASE_ENABLED` for the first time, tag `main` with the
 `Cargo.toml` version, `v0.1.0`, and push the tag. `just release` refuses
@@ -156,7 +158,9 @@ bumps the minor version. Cut 1.0 by hand:
 
 1. Rewrite the cases in `scripts/test-release.sh` for a 1.x version. They
    assume 0.x and fail `just ci` otherwise.
-1. On `main`, run `cog bump --version 1.0.0`.
+1. With `main` checked out (under jj, `jj new main`, then
+   `git checkout -B main`, since cocogitto bumps only on a branch named
+   `main`), run `cog bump --version 1.0.0`.
 1. Push the commit and the `v1.0.0` tag.
 1. Run the Release workflow by hand with the tag `v1.0.0`.
 
