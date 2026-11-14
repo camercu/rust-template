@@ -19,7 +19,7 @@ print("\n");
 print("Next steps:\n");
 print("  1. cd into the project directory\n");
 print("  2. Enter the dev shell:        nix-shell  (or: direnv allow)\n");
-print("  3. Install hooks:             just setup\n");
+print("  3. Install hooks:              just setup\n");
 print("  4. Verify everything works:    just ci\n");
 print("\n");
 print("Optional:\n");
