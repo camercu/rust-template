@@ -62,8 +62,8 @@ Three tiers, wired into the local clone by `just setup`:
 | `pre-push`   | every push   | `just pre-push`: `just check-commits`, then `just lint test package-test doc build` |
 | `commit-msg` | every commit | `cog verify` against Conventional Commits                                          |
 
-Push hooks are intentionally heavy: they mirror CI exactly so a green
-local push implies a green canonical-gate.
+Push hooks are intentionally heavy: they run most of what canonical-gate
+runs, so a green local push rarely meets a red canonical-gate.
 
 If a hook fails because tool versions drifted (e.g., after a
 `.tool-versions` bump), re-run `just setup`.
@@ -156,12 +156,10 @@ publish step skips what already exists.
 The workflow never reaches 1.0, because a breaking change before 1.0.0
 bumps the minor version. Cut 1.0 by hand:
 
-1. Rewrite the cases in `scripts/test-release.sh` for a 1.x version. They
-   assume 0.x and fail `just ci` otherwise.
 1. With `main` checked out (under jj, `jj new main`, then
    `git checkout -B main`, since cocogitto bumps only on a branch named
    `main`), run `cog bump --version 1.0.0`.
-1. Push the commit and the `v1.0.0` tag.
+1. Push the commit and the tag together: `git push --atomic origin main v1.0.0`.
 1. Run the Release workflow by hand with the tag `v1.0.0`.
 
 **GitHub setup requirement:** the `release` job uses the `release`
