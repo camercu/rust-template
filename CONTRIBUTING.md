@@ -140,7 +140,8 @@ that tells you when that has not happened.
 `just test-release` checks them. `feat` bumps the minor version. `fix`,
 `perf`, and `revert` bump the patch version. Before 1.0.0, a breaking
 change of any type bumps the minor version. Other types release nothing,
-so use `ci:` rather than `fix(ci):` for a CI fix. `git revert` writes a
+so use `ci:` rather than `fix(ci):` for a CI fix, and `build:` for a
+release-tooling fix. `git revert` writes a
 `Revert "…"` subject, which fails the commit check: reword it as
 `revert: …`.
 
