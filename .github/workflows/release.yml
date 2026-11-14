@@ -41,7 +41,6 @@ jobs:
     #   from a branch named `main` passes the `branches` filter above.
     # - The pushed branch belongs to this repository.
     #
-    #
     # Releases are opt-in: set the repository variable
     # RELEASE_ENABLED=true to turn them on. Before the first enable, tag
     # main with the Cargo.toml version (`v0.1.0`); `just release` refuses
