@@ -115,6 +115,12 @@ jobs:
             echo "tag=${tag}" >> "$GITHUB_OUTPUT"
           fi
 
+      # Builds the crate exactly as it will be uploaded. A file missing
+      # from the package fails here, before the tag claims the version.
+      - name: Check the package
+        if: steps.bump.outputs.tag != '' && vars.PUBLISH_CRATE == 'true'
+        run: cargo publish --dry-run --locked
+
       # The push is not forced, so it fails if main moved after the
       # check above, and --atomic then leaves the tag unpushed too.
       - name: Push the bump commit and tag
