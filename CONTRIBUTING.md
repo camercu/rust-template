@@ -141,9 +141,10 @@ that tells you when that has not happened.
 `perf`, and `revert` bump the patch version. Before 1.0.0, a breaking
 change of any type bumps the minor version. Other types release nothing,
 so use `ci:` rather than `fix(ci):` for a CI fix, and `build:` for a
-release-tooling fix. `git revert` writes a
-`Revert "…"` subject, which fails the commit check: reword it as
-`revert: …`.
+release-tooling fix. The commit-msg hook, `just check-commits` and CI
+reject `fix(ci):`, `fix(release):`, `fix(build):` and `fix(deps):`.
+`git revert` writes a `Revert "…"` subject, which fails the commit
+check: reword it as `revert: …`.
 
 Before you set `RELEASE_ENABLED` for the first time, tag `main` with the
 `Cargo.toml` version, `v0.1.0`, and push the tag. `just release` refuses
