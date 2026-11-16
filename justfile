@@ -281,20 +281,11 @@ pre-commit: fmt-check lint-typos lint-taplo lint-markdown
 pre-push: check-commits
     RUSTFLAGS="{{warnings}}" RUSTDOCFLAGS="{{warnings}}" just lint test package-test doc build
 
-# Check the commits not yet on the upstream branch against Conventional
-# Commits. The commit-msg hook misses some: `git revert` and `git
-# cherry-pick` skip it, and jj fires no git hooks at all. jj leaves HEAD
-# detached, with no upstream, so fall back to origin/main; with neither,
-# check the whole history.
+# Check the commits not yet on origin/main against Conventional Commits,
+# with the range rules CI uses. The commit-msg hook misses some: `git
+# revert` and `git cherry-pick` skip it, and jj fires no git hooks at all.
 check-commits:
-    #!/usr/bin/env bash
-    set -euo pipefail
-    if upstream=$(git rev-parse -q --verify '@{upstream}' 2>/dev/null) \
-        || upstream=$(git rev-parse -q --verify refs/remotes/origin/main); then
-        cog check "${upstream}..HEAD"
-    else
-        cog check
-    fi
+    EVENT_NAME=push REF=HEAD PR_BASE= PUSH_BEFORE= PUSH_AFTER=HEAD ./scripts/ci-check-commits.sh
 
 # ── CI ──────────────────────────────────────────────────────
 
