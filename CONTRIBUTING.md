@@ -126,22 +126,26 @@ that tells you when that has not happened.
 1. Every push to `main` runs CI. On success, `release.yml` fires
    (workflow_run trigger gated on `conclusion == 'success'`) if the
    repository variable `RELEASE_ENABLED` is `true`.
-2. The `prepare` job checks out the commit that CI passed and runs
+2. The `bump` job checks out the commit that CI passed and runs
    `just release` through `scripts/ci-bump.sh`. The recipe reads the
    commits since the last `v*` tag. When none needs a release, it changes
    nothing.
 3. Otherwise cocogitto runs `just set-version`, which writes the version into
    `Cargo.toml` and `Cargo.lock`. It adds a `CHANGELOG.md` entry, commits
-   all three as `chore(version): v<version>`, and tags the commit.
-4. If `PUBLISH_CRATE` is `true`, `prepare` runs
-   `cargo publish --dry-run`. It holds a read-only token, because building
-   runs dependency code that can read anything the job holds.
-5. The `push` job cuts the same bump again without building, checks it
-   matches what `prepare` checked, and pushes the commit and tag to `main`.
+   all three as `chore(version): v<version>`, and tags the commit. `bump`
+   hands the commit and tag on as a git bundle.
+4. The `prepare` job, read-only, checks out the bundle and, if
+   `PUBLISH_CRATE` is `true`, builds it with `cargo publish --dry-run`.
+5. The `push` job, which builds nothing, checks the bundle against what
+   `bump` cut (`scripts/ci-unbundle.sh`) and pushes the commit and tag to
+   `main`.
 6. The `crates-io` job uploads the crate without building it if the
    repository variable `PUBLISH_CRATE` is `true`. The `github-release`
    job, which builds nothing, creates a GitHub Release from
    `cog changelog --at v<version>`.
+
+No job both builds code and holds a token that can write, because building
+runs dependency code that can read anything the job holds.
 
 `cog.toml` and the `release` recipe hold the bump rules, and
 `just test-release` checks them. `feat` bumps the minor version. `fix`,

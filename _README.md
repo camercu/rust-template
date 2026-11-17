@@ -46,13 +46,14 @@ Prerequisites (one-time, on the repository):
    disagree.
 2. Create a GitHub environment named `release` under
    *Settings → Environments*. Add required reviewers or branch rules
-   here if you want manual approval / branch protection on the
-   release job.
+   here if you want manual approval / branch protection. The `push`,
+   `crates-io` and `github-release` jobs use it, so required reviewers
+   approve each of the three.
 3. Add a `CRATES_API_KEY` environment secret with a crates.io API
    token scoped for publishing (<https://crates.io/me>) — only needed
    when you set `PUBLISH_CRATE`.
-4. Allow GitHub Actions to push to protected branches. The release
-   job commits `Cargo.toml` / `Cargo.lock` / `CHANGELOG.md` directly
+4. Allow GitHub Actions to push to protected branches. The `push`
+   job pushes `Cargo.toml` / `Cargo.lock` / `CHANGELOG.md` directly
    to `main`, so any branch-protection rules must exempt the
    `github-actions[bot]` actor or be relaxed for this workflow's
    `GITHUB_TOKEN`.

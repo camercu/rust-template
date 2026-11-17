@@ -100,6 +100,7 @@ rust-template/
 ├── scripts/setup-dev.sh
 ├── scripts/test-release.sh      # `just test-release`: bump rules in a scratch repo
 ├── scripts/ci-bump.sh           # release bump the release workflow runs
+├── scripts/ci-unbundle.sh       # checks the bundled bump before a job uses it
 ├── scripts/ci-check-commits.sh  # commit check over the range a push brings
 ├── scripts/publish-release.sh   # GitHub Release from the cocogitto changelog
 ├── scripts/publish-crate.sh     # crates.io publish (opt-in: PUBLISH_CRATE)
