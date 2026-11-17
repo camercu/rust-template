@@ -311,7 +311,7 @@ ci-stable: lint-clippy-stable test-stable
 # Bump the version from the commits since the last tag, commit it with the
 # changelog, and tag it. Pushes and publishes nothing:
 # .github/workflows/release.yml runs this after a successful CI run on main,
-# then pushes and publishes. cocogitto reads cog.toml and calls `set-version`
+# then `cargo publish --dry-run`, then pushes and publishes. cocogitto reads cog.toml and calls `set-version`
 # before its bump commit. When no commit since the last tag needs a release,
 # this leaves HEAD alone and exits 0.
 #
