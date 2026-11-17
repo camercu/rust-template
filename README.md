@@ -99,6 +99,8 @@ rust-template/
 ├── .typos.toml
 ├── scripts/setup-dev.sh
 ├── scripts/test-release.sh      # `just test-release`: bump rules in a scratch repo
+├── scripts/ci-bump.sh           # release bump the release workflow runs
+├── scripts/ci-check-commits.sh  # commit check over the range a push brings
 ├── scripts/publish-release.sh   # GitHub Release from the cocogitto changelog
 ├── scripts/publish-crate.sh     # crates.io publish (opt-in: PUBLISH_CRATE)
 ├── .github/workflows/ci.yml

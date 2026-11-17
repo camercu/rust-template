@@ -126,15 +126,21 @@ that tells you when that has not happened.
 1. Every push to `main` runs CI. On success, `release.yml` fires
    (workflow_run trigger gated on `conclusion == 'success'`) if the
    repository variable `RELEASE_ENABLED` is `true`.
-2. The workflow checks out the commit that CI passed and runs
-   `just release`. The recipe reads the commits since the last `v*` tag.
-   When none needs a release, it changes nothing.
+2. The `prepare` job checks out the commit that CI passed and runs
+   `just release` through `scripts/ci-bump.sh`. The recipe reads the
+   commits since the last `v*` tag. When none needs a release, it changes
+   nothing.
 3. Otherwise cocogitto runs `just set-version`, which writes the version into
    `Cargo.toml` and `Cargo.lock`. It adds a `CHANGELOG.md` entry, commits
    all three as `chore(version): v<version>`, and tags the commit.
-4. The workflow pushes the commit and tag to `main`, publishes the crate to
-   crates.io if the repository variable `PUBLISH_CRATE` is `true`, and
-   creates a GitHub Release from `cog changelog --at v<version>`.
+4. If `PUBLISH_CRATE` is `true`, `prepare` runs
+   `cargo publish --dry-run`. It holds a read-only token, because building
+   runs dependency code that can read anything the job holds.
+5. The `push` job cuts the same bump again without building, checks it
+   matches what `prepare` checked, and pushes the commit and tag to `main`.
+6. The `crates-io` job publishes the crate if the repository variable
+   `PUBLISH_CRATE` is `true`. The `github-release` job, which builds
+   nothing, creates a GitHub Release from `cog changelog --at v<version>`.
 
 `cog.toml` and the `release` recipe hold the bump rules, and
 `just test-release` checks them. `feat` bumps the minor version. `fix`,
@@ -168,12 +174,13 @@ bumps the minor version. Cut 1.0 by hand:
 1. Push the commit and the tag together: `git push --atomic origin main v1.0.0`.
 1. Run the Release workflow by hand with the tag `v1.0.0`.
 
-**GitHub setup requirement:** the `release` job uses the `release`
-environment. The first successful release requires this environment
-to exist in the repository's GitHub settings (Settings →
-Environments → New environment → "release"). Add a `CRATES_API_KEY`
+**GitHub setup requirement:** the `push`, `crates-io` and
+`github-release` jobs use the `release` environment. The first
+successful release requires this environment to exist in the
+repository's GitHub settings (Settings → Environments → New environment
+→ "release"). Add a `CRATES_API_KEY`
 secret there before you set `PUBLISH_CRATE`.
-Because the release job pushes commits + tags directly to `main`,
+Because the `push` job pushes commits + tags directly to `main`,
 any branch-protection rules must permit pushes from
 `github-actions[bot]` (or be relaxed for this workflow's
 `GITHUB_TOKEN`).
