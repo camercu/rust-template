@@ -138,9 +138,10 @@ that tells you when that has not happened.
    runs dependency code that can read anything the job holds.
 5. The `push` job cuts the same bump again without building, checks it
    matches what `prepare` checked, and pushes the commit and tag to `main`.
-6. The `crates-io` job publishes the crate if the repository variable
-   `PUBLISH_CRATE` is `true`. The `github-release` job, which builds
-   nothing, creates a GitHub Release from `cog changelog --at v<version>`.
+6. The `crates-io` job uploads the crate without building it if the
+   repository variable `PUBLISH_CRATE` is `true`. The `github-release`
+   job, which builds nothing, creates a GitHub Release from
+   `cog changelog --at v<version>`.
 
 `cog.toml` and the `release` recipe hold the bump rules, and
 `just test-release` checks them. `feat` bumps the minor version. `fix`,
@@ -170,7 +171,9 @@ bumps the minor version. Cut 1.0 by hand:
 
 1. With `main` checked out (under jj, `jj new main`, then
    `git checkout -B main`, since cocogitto bumps only on a branch named
-   `main`), run `cog bump --version 1.0.0`.
+   `main`), run `cog bump --version 1.0.0`. With `PUBLISH_CRATE` set, also
+   run `cargo publish --dry-run --locked`: the workflow uploads without
+   building, so this is the build check for 1.0.0.
 1. Push the commit and the tag together: `git push --atomic origin main v1.0.0`.
 1. Run the Release workflow by hand with the tag `v1.0.0`.
 
