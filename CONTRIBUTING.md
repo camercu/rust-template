@@ -142,8 +142,10 @@ that tells you when that has not happened.
 change of any type bumps the minor version. Other types release nothing,
 so use `ci:` rather than `fix(ci):` for a CI fix, and `build:` for a
 release-tooling fix. A release also needs a change to a file the crate
-ships (`cargo package --list`): commits that touch only unpackaged files
-release nothing, whatever their type.
+ships (`cargo package --list`, set by `include` in Cargo.toml) somewhere
+in the range: a range that touches only unpackaged files releases
+nothing. Once a packaged file changed, every commit type counts toward
+the bump.
 `git revert` writes a `Revert "…"` subject, which fails the commit
 check: reword it as `revert: …`.
 
