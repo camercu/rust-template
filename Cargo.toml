@@ -7,6 +7,16 @@ rust-version = "{{rust_toolchain_version}}"
 license = "{{license}}"
 repository = "https://github.com/{{gh_username}}/{{project-name}}"
 authors = ["{{authors}}"]
+# Allowlist: only what a consumer of the published crate needs, so CI and
+# tool files stay out of the package, and `just release` counts only
+# these files (plus Cargo.toml and Cargo.lock) as a change to the crate.
+include = [
+  "/src/**/*.rs",
+  "/tests/**/*.rs",
+  "/benches/**/*.rs",
+  "/examples/**/*.rs",
+  "/README.md",
+]
 
 # Binary crates rely on cargo's target autodiscovery: src/main.rs becomes
 # a binary named after the package. Library crates have src/main.rs removed
