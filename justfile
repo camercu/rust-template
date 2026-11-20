@@ -87,6 +87,12 @@ test:
     {{cargo}} nextest run --workspace --no-tests=warn
     {{cargo}} test --workspace --doc
 
+# Opt in when these feature sets are supported. Use an explicit project
+# matrix if some features cannot be combined.
+test-features:
+    cargo test --workspace --no-default-features
+    cargo test --workspace --all-features
+
 # Latest-stable sanity check. Skips any `compile_fixtures` test
 # (typically a trybuild harness whose `.stderr` snapshots are
 # byte-exact against the canonical toolchain pinned in
@@ -143,9 +149,17 @@ check-msrv:
 # tests there, on the plain harness, so a test that only passes under nextest
 # fails here too. --allow-dirty: it tests the files about to be committed;
 # whether they are committed is a publishing question.
-package-test:
+[positional-arguments]
+package-test consumer="":
     #!/usr/bin/env bash
     set -euo pipefail
+    consumer=${1:-}
+    if [ -n "$consumer" ]; then
+        consumer="$(cd "$(dirname "$consumer")" && pwd)/$(basename "$consumer")"
+        test -f "$consumer"
+    fi
+    toolchain=$(rustup show active-toolchain)
+    export RUSTUP_TOOLCHAIN="${toolchain%% *}"
     work=$(mktemp -d)
     trap 'rm -rf "$work"' EXIT
     cargo package --allow-dirty --target-dir "$work/target"
@@ -153,6 +167,18 @@ package-test:
     tar xf "$work"/target/package/*.crate -C "$work/src" --strip-components 1
     cd "$work/src"
     cargo test
+    if [ -n "$consumer" ]; then
+        cd "$work"
+        cargo new --lib --vcs none consumer
+        cd consumer
+        cargo add --offline --path ../src --rename packaged
+        cp "$consumer" src/lib.rs
+        mkdir -p "$work/home"
+        env HOME="$work/home" XDG_CONFIG_HOME="$work/home/config" \
+            XDG_CACHE_HOME="$work/home/cache" CARGO_HOME="${CARGO_HOME:-$HOME/.cargo}" \
+            RUSTUP_HOME="${RUSTUP_HOME:-$HOME/.rustup}" CARGO_TARGET_DIR="$work/consumer-target" \
+            cargo test --offline
+    fi
 
 # Remove run artifacts: build tree and cargo-mutants output. Deliberately
 # keeps any committed test corpora (e.g. proptest-regressions).
@@ -292,8 +318,8 @@ check-commits:
 ci: lint test package-test test-release build check-msrv doc ci-coverage
 
 # Agent-facing CI: same steps as `ci`, but routes the compile-heavy recipes
-# (clippy/nextest/test/build) through rtk for token-compressed output. Prefer
-# this over `ci` when an agent runs the suite. Same pass/fail semantics.
+# (clippy/nextest/test/build) through rtk for quick feedback. Use plain
+# `just ci` for authoritative status and diagnostics.
 ci-rtk:
     RTK_CARGO="rtk cargo" just ci
 

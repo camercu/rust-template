@@ -46,6 +46,29 @@ for kind in "${kinds[@]}"; do
     fails=$((fails + 1))
   fi
 
+  # An outside consumer must see public items from the packaged copy.
+  if (
+    set -e
+    cd "$scratch/$name"
+    printf '\n/// Example value.\nfn example() -> u8 { 42 }\n' >> src/lib.rs
+    printf '#[test]\nfn public_api() { assert_eq!(packaged::example(), 42); }\n' > "$scratch/consumer.rs"
+    if nix-shell --run "just package-test '$scratch/consumer.rs'" >"$scratch/$kind-consumer-red.log" 2>&1; then
+      echo "consumer reached a private function" >&2
+      exit 1
+    fi
+    grep -F 'function `example` is private' "$scratch/$kind-consumer-red.log"
+    sed 's/^fn example/pub fn example/' src/lib.rs > "$scratch/lib.rs"
+    mv "$scratch/lib.rs" src/lib.rs
+    nix-shell --run "just package-test '$scratch/consumer.rs' && just test-features"
+  ) >"$scratch/$kind-consumer.log" 2>&1; then
+    echo "ok   $kind: packaged consumer and opt-in feature checks"
+  else
+    echo "FAIL $kind: packaged consumer or opt-in feature checks"
+    cat "$scratch/$kind-consumer.log"
+    if [ -f "$scratch/$kind-consumer-red.log" ]; then cat "$scratch/$kind-consumer-red.log"; fi
+    fails=$((fails + 1))
+  fi
+
   # Git hooks export GIT_DIR. cargo-deny (lint-deny) updates its advisory db
   # with `git -C <db> fetch` + `reset --hard FETCH_HEAD`, and -C does not
   # override GIT_DIR: inside a hook, that fetched the project's own origin

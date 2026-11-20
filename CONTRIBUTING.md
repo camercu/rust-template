@@ -46,6 +46,17 @@ regardless.
 | `just mutants-diff` | Diff-scoped mutation gate; CI runs it per push/PR.  |
 | `just clean`        | Removes build artifacts and cargo-mutants output.   |
 
+Use `just package-test path/to/consumer.rs` to exercise an external Rust
+consumer of the package. Import the dependency as `packaged` in the fixture.
+It runs offline from a temporary crate and home, with a fresh target directory.
+It reuses the Cargo cache and Rust toolchain populated by packaging. Add the
+fixture invocation to CI when it protects a supported public contract.
+
+Use `just test-features` in projects that support both no-default and all
+features. Add an explicit CI matrix when only specific combinations are
+supported. The ordinary `just ci` already validates release workflows with
+`actionlint` and exercises release decisions with `just test-release`.
+
 Mutation runs execute the suite under nextest, whose slow-timeout
 (`.config/nextest.toml`) kills hung tests, so an infinite-loop mutant fails its
 tests and counts as caught. A mutant that still reaches cargo-mutants' own
