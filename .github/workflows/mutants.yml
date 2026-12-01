@@ -19,8 +19,12 @@ jobs:
   mutants:
     # On a PR, a check that changed code arrives with tests that kill its
     # mutants. On demand, a sweep of every mutant.
+    # Dependabot PRs only bump dependencies; mutating unchanged code tests
+    # nothing new, so they skip this job.
     name: Mutants
-    if: github.repository != 'camercu/rust-template'
+    if: >-
+      github.repository != 'camercu/rust-template'
+      && github.event.pull_request.user.login != 'dependabot[bot]'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
