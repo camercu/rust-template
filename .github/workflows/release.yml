@@ -117,7 +117,7 @@ jobs:
         id: bump
         run: ./scripts/ci-bump.sh "$RUNNER_TEMP/bump.bundle"
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: steps.bump.outputs.tag != ''
         with:
           name: bump
@@ -139,7 +139,7 @@ jobs:
           ref: ${{ github.event.workflow_run.head_sha }}
           persist-credentials: false
 
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           name: bump
           path: ${{ runner.temp }}
@@ -189,7 +189,7 @@ jobs:
           ref: ${{ github.event.workflow_run.head_sha }}
           persist-credentials: false
 
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           name: bump
           path: ${{ runner.temp }}
