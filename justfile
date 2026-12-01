@@ -199,7 +199,7 @@ mutants *args:
 
 # Mutation-test only code changed since `base` (including uncommitted
 # changes and new, untracked files): fast gate that new/changed code arrives with killing tests,
-# without paying for a full sweep. CI runs this per push/PR.
+# without paying for a full sweep. CI runs this on each PR.
 mutants-diff base="origin/main":
     #!/usr/bin/env bash
     set -euo pipefail

@@ -17,8 +17,9 @@ for new Rust projects with the following batteries included:
 - **Spell check** via `typos`
 - **TOML formatting** via `taplo`
 - **GitHub Actions CI** with a canonical-gate job (pinned tools),
-  stable-advisory job (latest stable), mutants-diff job (mutation-tests the
-  diff), commit-check job, and a weekly supply-chain audit job
+  stable-advisory job (latest stable), mutants job (mutation-tests a PR's
+  diff, or the whole crate on demand), commit-check job, and a weekly
+  supply-chain audit job
 - **Automated releases** (opt-in: set repository variable `RELEASE_ENABLED=true`
   after tagging a `v0.1.0` baseline) via
   [`cocogitto`](https://docs.cocogitto.io/): once enabled, every successful CI

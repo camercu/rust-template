@@ -42,8 +42,8 @@ regardless.
 | `just build`        | Workspace + all targets.                            |
 | `just doc`          | Rustdoc with `-D warnings`.                         |
 | `just ci`           | The exact set canonical-gate runs in CI.            |
-| `just mutants`      | Full `cargo mutants` sweep (manual, not in CI).     |
-| `just mutants-diff` | Diff-scoped mutation gate; CI runs it per push/PR.  |
+| `just mutants`      | Full `cargo mutants` sweep; CI runs it on demand.   |
+| `just mutants-diff` | Diff-scoped mutation gate; CI runs it on each PR.   |
 | `just clean`        | Removes build artifacts and cargo-mutants output.   |
 
 Use `just package-test path/to/consumer.rs` to exercise an external Rust
@@ -113,7 +113,7 @@ the convention silently drops your commit from the next release.
 | ---------------------- | ---------------- | --------------------------------------------------------- |
 | Canonical gate         | `.tool-versions` | Blocks PR merge.                                          |
 | Latest stable advisory | latest stable    | Blocks PR merge — drives `.tool-versions` bumps.          |
-| Mutants (diff)         | `.tool-versions` | Blocks PR merge — changed code must kill its mutants.     |
+| Mutants                | `.tool-versions` | On a PR, blocks merge — changed code must kill its mutants. |
 | Commit check           | `.tool-versions` | Blocks PR merge / push.                                   |
 | Supply chain           | `.tool-versions` | Nightly `just lint-deny`; notifies, blocks nothing.       |
 
