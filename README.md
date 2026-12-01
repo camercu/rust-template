@@ -12,7 +12,7 @@ for new Rust projects with the following batteries included:
 - **Conventional Commits enforcement** via [`cocogitto`](https://docs.cocogitto.io/)
   (commit-msg hook, pre-push check, CI job)
 - **Dependency audit** via `cargo-deny` (advisories, licenses, bans, sources),
-  gated on every push and re-run nightly so a newly published advisory surfaces
+  gated on every push and re-run weekly so a newly published advisory surfaces
   on its own schedule
 - **Spell check** via `typos`
 - **TOML formatting** via `taplo`
