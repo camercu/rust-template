@@ -19,8 +19,8 @@ name: Audit
 # alert is the only thing that opens that pull request for you.
 on:
   schedule:
-    # Daily, at an off-peak minute to avoid the top-of-hour queue.
-    - cron: "17 6 * * *"
+    # Weekly on Monday, at an off-peak minute to avoid the top-of-hour queue.
+    - cron: "17 6 * * 1"
   workflow_dispatch:
 
 permissions:

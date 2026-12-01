@@ -18,7 +18,7 @@ for new Rust projects with the following batteries included:
 - **TOML formatting** via `taplo`
 - **GitHub Actions CI** with a canonical-gate job (pinned tools),
   stable-advisory job (latest stable), mutants-diff job (mutation-tests the
-  diff), commit-check job, and a nightly supply-chain audit job
+  diff), commit-check job, and a weekly supply-chain audit job
 - **Automated releases** (opt-in: set repository variable `RELEASE_ENABLED=true`
   after tagging a `v0.1.0` baseline) via
   [`cocogitto`](https://docs.cocogitto.io/): once enabled, every successful CI
@@ -105,7 +105,7 @@ rust-template/
 ├── scripts/publish-release.sh   # GitHub Release from the cocogitto changelog
 ├── scripts/publish-crate.sh     # crates.io publish (opt-in: PUBLISH_CRATE)
 ├── .github/workflows/ci.yml
-├── .github/workflows/audit.yml    # nightly `just lint-deny` (advisory clock)
+├── .github/workflows/audit.yml    # weekly `just lint-deny` (advisory clock)
 ├── .github/workflows/release.yml
 ├── .taplo.toml                 # taplo exclusions (target)
 └── src/
