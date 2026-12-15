@@ -61,7 +61,7 @@ Mutation runs execute the suite under nextest, whose slow-timeout
 (`.config/nextest.toml`) kills hung tests, so an infinite-loop mutant fails its
 tests and counts as caught. A mutant that still reaches cargo-mutants' own
 timeout counts as caught too: its tests did not pass (see `.cargo/mutants.toml`
-and the justfile's `cargo-mutants` recipe).
+and `scripts/cargo-mutants.sh`).
 
 ## Git hooks
 
