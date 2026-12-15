@@ -46,6 +46,25 @@ for kind in "${kinds[@]}"; do
     fails=$((fails + 1))
   fi
 
+  # The pre-push hook runs `just pre-push`, which calls recipes on a
+  # command line rather than as dependencies, so `just ci` passing does
+  # not cover it: a recipe taking an argument swallowed the next name.
+  # Runs before later checks edit the project; the commit gives the
+  # commit-message check a history, skipping the hooks `just setup` set.
+  if (
+    set -e
+    cd "$scratch/$name"
+    git add -A
+    git -c user.name=t -c user.email=t@t -c core.hooksPath=/dev/null commit -q -m "chore: generate project"
+    nix-shell --run 'just pre-push'
+  ) >>"$scratch/$kind.log" 2>&1; then
+    echo "ok   $kind: just pre-push"
+  else
+    echo "FAIL $kind: just pre-push (last lines below)"
+    tail -n 5 "$scratch/$kind.log"
+    fails=$((fails + 1))
+  fi
+
   # An outside consumer must see public items from the packaged copy.
   if (
     set -e

@@ -304,8 +304,12 @@ pre-commit: fmt-check lint-typos lint-taplo lint-markdown
 # Slower checks run on every git push via pre-commit. Mirrors `just
 # ci` so anything red in CI was already red locally; the gap that
 # previously skipped lint-taplo allowed taplo drift to land on main.
+# `package-test` gets its own `just` call: it takes an optional argument,
+# so a recipe named after it on the same command line becomes that argument.
 pre-push: check-commits
-    RUSTFLAGS="{{warnings}}" RUSTDOCFLAGS="{{warnings}}" just lint test package-test doc build
+    RUSTFLAGS="{{warnings}}" RUSTDOCFLAGS="{{warnings}}" just lint test
+    RUSTFLAGS="{{warnings}}" RUSTDOCFLAGS="{{warnings}}" just package-test
+    RUSTFLAGS="{{warnings}}" RUSTDOCFLAGS="{{warnings}}" just doc build
 
 # Check the commits not yet on origin/main against Conventional Commits,
 # with the range rules CI uses. The commit-msg hook misses some: `git
