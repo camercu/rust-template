@@ -6,7 +6,7 @@ name: Audit
 # pull request, but only when someone happens to open one — so a fresh
 # advisory first surfaces as a red check on an unrelated contribution,
 # blaming the wrong change and delaying the fix by however long the
-# repository sat quiet. This schedule finds it the day it lands, in a
+# repository sat quiet. This schedule finds it within a week, in a
 # job whose name says where the fault is.
 #
 # Runs `just lint-deny` rather than a copy of the cargo-deny invocation:
