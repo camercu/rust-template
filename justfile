@@ -9,6 +9,9 @@ unexport GIT_DIR
 unexport GIT_WORK_TREE
 unexport GIT_INDEX_FILE
 
+# Adjust for mutually exclusive or OS-specific features.
+features := "--all-features"
+
 warnings := "-D warnings"
 stable_toolchain := "+stable"
 
@@ -51,12 +54,16 @@ fmt-check:
 
 # Run every linter.
 [group('lint')]
-lint: fmt-check lint-clippy lint-typos lint-taplo lint-markdown lint-actions lint-deny
+lint-all: fmt-check lint lint-typos lint-taplo lint-markdown lint-actions lint-deny
 
 # Run clippy with warnings denied.
 [group('lint')]
-lint-clippy:
-    {{cargo}} clippy --all-targets --workspace -- {{warnings}}
+lint *args:
+    {{cargo}} clippy --workspace --all-targets {{features}} {{args}} -- {{warnings}}
+
+# Compatibility name used by existing automation.
+lint-clippy *args:
+    {{just_executable()}} lint {{args}}
 
 # Run clippy on latest stable (advisory).
 [group('lint')]
@@ -98,9 +105,9 @@ lint-deny:
 #
 # Run unit, integration, and doc tests.
 [group('test')]
-test:
-    {{cargo}} nextest run --workspace --no-tests=warn
-    {{cargo}} test --workspace --doc
+test *args:
+    {{cargo}} nextest run --workspace {{features}} --no-tests=warn {{args}}
+    {{cargo}} test --workspace {{features}} --doc {{args}}
 
 # Opt in when these feature sets are supported. Use an explicit project
 # matrix if some features cannot be combined.
@@ -160,8 +167,8 @@ check-msrv:
 
 # Build the API docs with warnings denied.
 [group('build')]
-doc:
-    RUSTDOCFLAGS="{{warnings}}" cargo doc --workspace --no-deps
+doc *args:
+    RUSTDOCFLAGS="{{warnings}}" cargo doc --workspace --no-deps {{features}} {{args}}
 
 # Keeps committed test corpora such as proptest-regressions.
 #
@@ -196,7 +203,7 @@ check-tool-versions:
 setup:
     ./scripts/setup-dev.sh
 
-# Mirrors the fast tier of `just lint`; clippy, deny, and tests wait
+# Mirrors the fast tier of `just lint-all`; clippy, deny, and tests wait
 # for `just pre-push`.
 #
 # Run the fast checks the commit hook runs.
@@ -211,9 +218,10 @@ pre-commit: fmt-check lint-typos lint-taplo lint-markdown
 # Run the checks the push hook runs.
 [group('hooks')]
 pre-push: check-commits
-    RUSTFLAGS="{{warnings}}" RUSTDOCFLAGS="{{warnings}}" just lint test
+    RUSTFLAGS="{{warnings}}" RUSTDOCFLAGS="{{warnings}}" just lint-all test
     RUSTFLAGS="{{warnings}}" RUSTDOCFLAGS="{{warnings}}" just package-test
-    RUSTFLAGS="{{warnings}}" RUSTDOCFLAGS="{{warnings}}" just doc build
+    RUSTFLAGS="{{warnings}}" RUSTDOCFLAGS="{{warnings}}" just doc
+    RUSTFLAGS="{{warnings}}" RUSTDOCFLAGS="{{warnings}}" just build
 
 # The commit-msg hook misses some: `git revert` and `git cherry-pick`
 # skip it, and jj fires no git hooks at all.
@@ -225,7 +233,7 @@ check-commits:
 
 # Run the full CI gate.
 [group('ci')]
-ci: lint test package-test test-release build check-msrv doc ci-coverage
+ci: check lint-all package-test test-release build check-msrv ci-coverage
 
 # Use plain `just ci` for authoritative status and diagnostics.
 #
@@ -264,3 +272,11 @@ set-version version:
     sed -i.bak -E '/^\[package\]/,/^\[/ s/^version = ".*"/version = "{{version}}"/' Cargo.toml
     rm Cargo.toml.bak
     cargo update --workspace
+
+# Verify generated crates here; generated projects run the Cargo gate directly.
+check:
+    @if ! test -e CLAUDE.md && ! test -L CLAUDE.md; then ln -s AGENTS.md CLAUDE.md; fi
+    @if test -f cargo-generate.toml; then ./scripts/check-template.sh; else {{just_executable()}} _check-rust; fi
+
+[private]
+_check-rust: fmt-check lint test doc

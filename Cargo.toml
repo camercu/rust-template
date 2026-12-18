@@ -22,10 +22,21 @@ include = [
 # a binary named after the package. Library crates have src/main.rs removed
 # by the conditional file rule in cargo-generate.toml, so no [[bin]] here.
 [lints.rust]
+unsafe_op_in_unsafe_fn = "deny"
+missing_debug_implementations = "warn"
 unsafe_code = "forbid"
 missing_docs = "warn"
 
 [lints.clippy]
+undocumented_unsafe_blocks = "deny"
+unwrap_used = "warn"
+allow_attributes = "warn"
+allow_attributes_without_reason = "warn"
+dbg_macro = "warn"
+todo = "warn"
+unimplemented = "warn"
+wildcard_imports = "warn"
+ref_option = "warn"
 all = { level = "warn", priority = -1 }
 pedantic = { level = "warn", priority = -1 }
 

@@ -6,7 +6,7 @@ for new Rust projects with the following batteries included:
 - **Pinned toolchain** via `rust-toolchain.toml`
 - **Deterministic dev shell** via `shell.nix` + `.envrc` + `.tool-versions`
 - **Task runner** via `justfile` with recipes for fmt / lint / test / build /
-  doc / ci / pre-commit / pre-push / check-tool-versions
+  doc / check / ci / pre-commit / pre-push / check-tool-versions
 - **Pre-commit hooks** for fast checks (fmt-check + typos + cargo check) and
   slow checks (clippy + test + doc)
 - **Conventional Commits enforcement** via [`cocogitto`](https://docs.cocogitto.io/)
@@ -94,10 +94,13 @@ rust-template/
 ├── .envrc                   # use nix
 ├── .gitignore
 ├── justfile
+├── AGENTS.md               # Rust engineering rules and verification gate
+├── clippy.toml             # permits unwrap in tests
 ├── .pre-commit-config.yaml
 ├── cog.toml                 # cocogitto: commit types, bumps, changelog
 ├── deny.toml
 ├── .typos.toml
+├── scripts/check-template.sh   # `just check`: verify both generated crate kinds
 ├── scripts/setup-dev.sh
 ├── scripts/test-release.sh      # `just test-release`: bump rules in a scratch repo
 ├── scripts/ci-bump.sh           # release bump the release workflow runs

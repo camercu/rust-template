@@ -8,6 +8,7 @@ ignore = [
   "README.md",
   "LICENSE",
   "scripts/test-template.sh",
+  "scripts/check-template.sh",
   ".github/workflows/template.yml",
 ]
 # Liquid-process only these files. Everything else is copied verbatim.
