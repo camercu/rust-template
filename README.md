@@ -1,5 +1,7 @@
 # rust-template
 
+[![CI][ci]][ci-url] [![License][license]](#license)
+
 [`cargo-generate`](https://github.com/cargo-generate/cargo-generate) template
 for new Rust projects with the following batteries included:
 
@@ -121,3 +123,7 @@ rust-template/
 
 This template is dual-licensed under MIT or Apache-2.0; pick whichever you prefer.
 Generated projects pick their own license via the `license` prompt.
+
+[ci]: https://github.com/camercu/rust-template/actions/workflows/template.yml/badge.svg?branch=main
+[ci-url]: https://github.com/camercu/rust-template/actions/workflows/template.yml
+[license]: https://img.shields.io/badge/license-MIT%20OR%20Apache--2.0-blue.svg

@@ -1,5 +1,7 @@
 # {{project-name}}
 
+[![CI][ci]][ci-url] [![License][license]](#license) [![MSRV][msrv]][manifest]
+
 TODO: write a one-paragraph description of what this project does and why.
 
 ## Development
@@ -61,3 +63,9 @@ Prerequisites (one-time, on the repository):
 ## License
 
 Licensed under {{license}}.
+
+[ci]: https://github.com/{{gh_username}}/{{project-name}}/actions/workflows/ci.yml/badge.svg?branch=main
+[ci-url]: https://github.com/{{gh_username}}/{{project-name}}/actions/workflows/ci.yml
+[license]: <https://img.shields.io/badge/license-{{license | replace: "-", "--" | replace: " ", "%20"}}-blue.svg>
+[msrv]: <https://img.shields.io/badge/MSRV-{{rust_toolchain_version}}-blue.svg>
+[manifest]: ./Cargo.toml
